@@ -7,7 +7,7 @@
     <Title>AmiIptvParser</Title>
     <Authors>David Amian</Authors>
     <Description>Parse IPTV playlists in M3U and M3U8 format.</Description>
-    <Copyright>Copyright (c) 2022 David Amian</Copyright>
+    <Copyright>Copyright (c) 2022-2026 David Amian</Copyright>
     <PackageTags>iptv;m3u;m3u8;playlist;parser</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
