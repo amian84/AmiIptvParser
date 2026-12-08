@@ -196,6 +196,20 @@ public sealed class PlaylistClientTests
     }
 
     [Fact]
+    public async Task Should_Throw_When_SuccessfulResponseIsNotM3u()
+    {
+        using var provider = TestClients.CreateProvider(
+            new RecordingHandler(HttpStatusCode.OK, "<html><body>Sign in</body></html>"));
+        var client = new PlaylistClient(TestClients.CreateHttpClient(provider));
+
+        var act = async () => await client.LoadAsync(
+            new Uri("http://example.test/list.m3u"),
+            TestContext.Current.CancellationToken);
+
+        await act.Should().ThrowAsync<PlaylistFormatException>();
+    }
+
+    [Fact]
     public async Task Should_UseCustomClassifier_When_OptionsSupplyOne()
     {
         const string body = "#EXTM3U\n#EXTINF:-1,News\nhttp://example.test/live\n";

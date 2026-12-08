@@ -212,6 +212,126 @@ public sealed class M3uParserTests
         act.Should().Throw<PlaylistFormatException>();
     }
 
+    private const string HtmlErrorPage = "<html><body><h1>404 Not Found</h1></body></html>";
+
+    [Fact]
+    public void Should_Throw_When_ContentIsNotM3u()
+    {
+        var act = () => M3uParser.Parse(HtmlErrorPage);
+
+        act.Should().Throw<PlaylistFormatException>().Which.Message.Should().Contain("not an M3U playlist");
+    }
+
+    [Fact]
+    public void Should_Throw_When_TextReaderContentIsNotM3u()
+    {
+        using var reader = new StringReader(HtmlErrorPage);
+
+        var act = () => M3uParser.Parse(reader);
+
+        act.Should().Throw<PlaylistFormatException>();
+    }
+
+    [Fact]
+    public async Task Should_Throw_When_StreamContentIsNotM3u()
+    {
+        using var stream = StreamOf(Encoding.UTF8, HtmlErrorPage);
+
+        var act = async () => await M3uParser.ParseAsync(stream, TestContext.Current.CancellationToken);
+
+        await act.Should().ThrowAsync<PlaylistFormatException>();
+    }
+
+    [Fact]
+    public async Task Should_Throw_When_StreamedContentIsNotM3u()
+    {
+        using var stream = StreamOf(Encoding.UTF8, HtmlErrorPage);
+
+        var act = async () =>
+        {
+            await foreach (var unused in M3uParser.ParseEntriesAsync(stream, TestContext.Current.CancellationToken))
+            {
+                _ = unused;
+            }
+        };
+
+        await act.Should().ThrowAsync<PlaylistFormatException>();
+    }
+
+    [Fact]
+    public void Should_Throw_When_ContentHasOnlyComments()
+    {
+        var act = () => M3uParser.Parse("# just a comment\n");
+
+        act.Should().Throw<PlaylistFormatException>();
+    }
+
+    [Fact]
+    public void Should_Throw_When_ContentHasADanglingExtInfAndNoHeader()
+    {
+        var act = () => M3uParser.Parse("#EXTINF:-1,Dangling\n");
+
+        act.Should().Throw<PlaylistFormatException>();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\r\n\r\n")]
+    [InlineData("\uFEFF")]
+    [InlineData("\uFEFF \n\t\n")]
+    public void Should_ReturnEmptyPlaylist_When_ContentIsEmptyOrWhitespace(string content)
+    {
+        var playlist = M3uParser.Parse(content);
+
+        playlist.Entries.Should().BeEmpty();
+        playlist.HeaderAttributes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Should_ReturnEmptyPlaylist_When_StreamIsEmptyOrWhitespace()
+    {
+        using var empty = new MemoryStream();
+        using var blank = StreamOf(Encoding.UTF8, " \n \n");
+
+        var fromEmpty = await M3uParser.ParseAsync(empty, TestContext.Current.CancellationToken);
+        var fromBlank = await M3uParser.ParseAsync(blank, TestContext.Current.CancellationToken);
+
+        fromEmpty.Entries.Should().BeEmpty();
+        fromBlank.Entries.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Should_Parse_When_EntriesHaveNoHeader()
+    {
+        var playlist = M3uParser.Parse("#EXTINF:-1,News\nhttp://example.test/news\n");
+
+        playlist.Entries.Should().ContainSingle();
+        playlist.HeaderAttributes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Should_NameTheEntry_When_DurationIsTooLarge()
+    {
+        var act = () => M3uParser.Parse("""
+            #EXTM3U
+            #EXTINF:-1,One
+            http://example.test/one
+            #EXTINF:999999999999999999999,Two
+            http://example.test/two
+            """);
+
+        act.Should().Throw<PlaylistFormatException>().Which.Message.Should().Contain("entry 2");
+    }
+
+    [Fact]
+    public void Should_NameTheEntry_When_UriIsUnusable()
+    {
+        var act = () => M3uParser.Parse("#EXTINF:-1,One\nhttp://example.test/one\n#EXTINF:-1,Bad\nhttp://[\n");
+
+        act.Should().Throw<PlaylistFormatException>().Which.Message.Should().Contain("entry 2");
+    }
+
     [Fact]
     public void Should_ComparePlaylistsByContent_When_InstancesDiffer()
     {

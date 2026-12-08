@@ -8,7 +8,9 @@ namespace AmiIptvParser;
 /// Parses M3U and M3U8 text. Entries without attributes are kept. The title is the text after
 /// the first comma that sits outside quotes. Attribute keys are stored lowercase; values are
 /// kept as written. A leading U+FEFF byte-order mark is ignored whichever overload reads the text.
-/// An <c>#EXTINF</c> that never gets a URI is dropped. Overloads without a classifier use
+/// An <c>#EXTINF</c> that never gets a URI is dropped. Empty or whitespace-only input is an empty
+/// playlist. Any other input that has neither an <c>#EXTM3U</c> header nor an entry, such as an HTML
+/// page, throws <see cref="PlaylistFormatException"/>. Overloads without a classifier use
 /// <see cref="DefaultContentKindClassifier"/>.
 /// </summary>
 public static class M3uParser
@@ -59,6 +61,7 @@ public static class M3uParser
             }
         }
 
+        state.EnsurePlaylist();
         return CreatePlaylist(entries, state.HeaderAttributes);
     }
 
@@ -181,6 +184,7 @@ public static class M3uParser
             }
         }
 
+        state.EnsurePlaylist();
         headerSink?.Invoke(state.HeaderAttributes);
     }
 }
