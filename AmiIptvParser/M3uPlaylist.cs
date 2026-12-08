@@ -3,7 +3,8 @@ using System.Collections.Immutable;
 namespace AmiIptvParser;
 
 /// <summary>
-/// An M3U playlist. Properties are get-only.
+/// An M3U playlist. Properties are set only when the playlist is created; use a <c>with</c> expression
+/// to get a changed copy. The entry array cannot be a default array and the header attributes cannot be null.
 /// Record equality compares entries and header attributes by content.
 /// </summary>
 public sealed record M3uPlaylist
@@ -29,13 +30,35 @@ public sealed record M3uPlaylist
     }
 
     /// <summary>Entries in file order. Numbers start at 1.</summary>
-    public ImmutableArray<PlaylistEntry> Entries { get; }
+    /// <exception cref="ArgumentException">The value is a default <see cref="ImmutableArray{T}"/>.</exception>
+    public ImmutableArray<PlaylistEntry> Entries
+    {
+        get;
+        init
+        {
+            if (value.IsDefault)
+            {
+                throw new ArgumentException("Entries must be initialized.", nameof(value));
+            }
+
+            field = value;
+        }
+    }
 
     /// <summary>
     /// Attributes from the <c>#EXTM3U</c> line. Keys produced by the parser are lowercase.
     /// Empty when the header has none.
     /// </summary>
-    public ImmutableDictionary<string, string> HeaderAttributes { get; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public ImmutableDictionary<string, string> HeaderAttributes
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    }
 
     /// <summary>Compares playlists by value, including entry and header content.</summary>
     /// <param name="other">Playlist to compare.</param>

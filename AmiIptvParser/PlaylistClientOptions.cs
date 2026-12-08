@@ -14,7 +14,16 @@ public sealed record PlaylistClientOptions
     /// <summary>
     /// User-Agent sent on each load. Defaults to <see cref="PlaylistClient.DefaultUserAgent"/>.
     /// </summary>
-    public string UserAgent { get; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public string UserAgent
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    }
 
     /// <summary>
     /// Assigns <see cref="PlaylistEntry.Kind"/> to every entry the client parses.

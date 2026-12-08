@@ -4,7 +4,9 @@ namespace AmiIptvParser;
 
 /// <summary>
 /// One channel or title in an M3U playlist.
-/// Properties are get-only. Record equality compares attributes by content.
+/// Properties are set only when the entry is created; use a <c>with</c> expression to get a changed copy.
+/// Reference-type properties that are not nullable reject <see langword="null"/>.
+/// Record equality compares attributes by content.
 /// </summary>
 public sealed record PlaylistEntry
 {
@@ -49,42 +51,69 @@ public sealed record PlaylistEntry
     }
 
     /// <summary>1-based position in the playlist.</summary>
-    public int Number { get; }
+    public int Number { get; init; }
 
     /// <summary>Display title. Commas inside the title are preserved.</summary>
-    public string Title { get; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public string Title
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    }
 
     /// <summary>Stream or media URI. May be relative.</summary>
-    public Uri Url { get; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public Uri Url
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    }
 
     /// <summary><c>tvg-id</c> attribute, when present and not blank.</summary>
-    public string? TvgId { get; }
+    public string? TvgId { get; init; }
 
     /// <summary><c>tvg-name</c> attribute, when present and not blank.</summary>
-    public string? TvgName { get; }
+    public string? TvgName { get; init; }
 
     /// <summary><c>tvg-logo</c> attribute, when present and not blank.</summary>
-    public string? LogoUrl { get; }
+    public string? LogoUrl { get; init; }
 
     /// <summary>
     /// <c>group-title</c> attribute, or the <c>#EXTGRP</c> value that preceded the entry.
     /// </summary>
-    public string? Group { get; }
+    public string? Group { get; init; }
 
     /// <summary>
     /// Declared duration. <see langword="null"/> when the playlist uses a negative duration
     /// (the usual live marker) or omits one.
     /// </summary>
-    public TimeSpan? Duration { get; }
+    public TimeSpan? Duration { get; init; }
 
     /// <summary>Live, movie, or episode. The parser sets this with the active <see cref="IContentKindClassifier"/>.</summary>
-    public ContentKind Kind { get; }
+    public ContentKind Kind { get; init; }
 
     /// <summary>
     /// Every <c>key="value"</c> attribute from the <c>#EXTINF</c> line.
     /// Keys produced by the parser are lowercase. Never null.
     /// </summary>
-    public ImmutableDictionary<string, string> Attributes { get; }
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public ImmutableDictionary<string, string> Attributes
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    }
 
     /// <summary>Compares entries by value, including attribute content.</summary>
     /// <param name="other">Entry to compare.</param>
@@ -131,22 +160,5 @@ public sealed record PlaylistEntry
     }
 
     internal PlaylistEntry WithKind(ContentKind kind)
-    {
-        if (kind == Kind)
-        {
-            return this;
-        }
-
-        return new PlaylistEntry(
-            Number,
-            Title,
-            Url,
-            TvgId,
-            TvgName,
-            LogoUrl,
-            Group,
-            Duration,
-            kind,
-            Attributes);
-    }
+        => kind == Kind ? this : this with { Kind = kind };
 }
