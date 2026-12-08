@@ -87,7 +87,7 @@ using var reader = new StreamReader("channels.m3u");
 M3uPlaylist playlist = M3uParser.Parse(reader);
 ```
 
-`StreamReader` elimina por sí mismo una marca de orden de bytes UTF-8. Un `TextReader` que no lo haga, como un `StringReader` sobre un texto que todavía empieza por `U+FEFF`, deja ese carácter delante de la primera línea, así que la cabecera `#EXTM3U` de esa línea no se reconoce y se pierden sus atributos de cabecera.
+Igual que las sobrecargas de cadena y de stream, `Parse(TextReader)` ignora una marca de orden de bytes (`U+FEFF`) al principio de la primera línea, así que los atributos de cabecera de la línea `#EXTM3U` se conservan aunque el reader no elimine la marca por sí mismo.
 
 ### Desde un stream o un archivo
 
@@ -128,17 +128,19 @@ Todas las sobrecargas de `Parse`, `ParseAsync` y `ParseEntriesAsync` tienen una 
 - Una línea de URL sin un `#EXTINF` previo se omite. Un `#EXTINF` seguido de otro `#EXTINF`, o que no tiene URL antes del final del archivo, se descarta.
 - Otras directivas, como `#EXTVLCOPT`, se ignoran. Los atributos deben escribirse como `key="value"` con comillas dobles; los atributos sin comillas se ignoran.
 - Las URL de las entradas pueden ser relativas.
+- Una entrada vacía o formada solo por espacios en blanco es una lista vacía.
+- Una entrada que tiene contenido pero ni cabecera `#EXTM3U` ni ninguna entrada, como una página de error HTML, no es M3U y lanza `PlaylistFormatException`. Con `ParseEntriesAsync` la excepción se lanza cuando la enumeración llega al final de la entrada.
 
 ## La lista y sus entradas
 
-`M3uPlaylist` tiene dos propiedades de solo lectura:
+`M3uPlaylist` tiene dos propiedades. Se asignan al crear la lista y se pueden cambiar en una copia con una expresión `with` (consulta [Igualdad por valor](#igualdad-por-valor)):
 
 | Propiedad | Tipo | Descripción |
 | --- | --- | --- |
 | `Entries` | `ImmutableArray<PlaylistEntry>` | Entradas en el orden del archivo. |
 | `HeaderAttributes` | `ImmutableDictionary<string, string>` | Atributos de la línea `#EXTM3U`, como `url-tvg`. Vacío cuando la cabecera no tiene ninguno. |
 
-`PlaylistEntry` tiene estas propiedades de solo lectura:
+`PlaylistEntry` tiene estas propiedades, que también se asignan al crear la entrada y se pueden cambiar en una copia con `with`:
 
 | Propiedad | Tipo | Descripción |
 | --- | --- | --- |
@@ -201,11 +203,19 @@ Para usar tus propias reglas, implementa `IContentKindClassifier` y pásalo al p
 ```csharp
 using AmiIptvParser;
 
-var playlist = M3uParser.Parse(File.ReadAllText("channels.m3u"), new RadioAwareClassifier());
+var classifier = new RadioAwareClassifier();
+
+// Text you already have.
+var playlist = M3uParser.Parse(File.ReadAllText("channels.m3u"), classifier);
 foreach (var entry in playlist.Entries)
 {
     Console.WriteLine($"{entry.Title}: {entry.Kind}");
 }
+
+// A playlist you download.
+using var http = new HttpClient();
+var options = new PlaylistClientOptions(PlaylistClient.DefaultUserAgent) { Classifier = classifier };
+var remote = await new PlaylistClient(http, options).LoadAsync(new Uri("https://example.com/playlist.m3u"));
 
 public sealed class RadioAwareClassifier : IContentKindClassifier
 {
@@ -224,13 +234,13 @@ public sealed class RadioAwareClassifier : IContentKindClassifier
 }
 ```
 
-`PlaylistClient` no tiene ningún parámetro de clasificador y siempre usa `DefaultContentKindClassifier`. Para descargar una lista y clasificarla tú mismo, lee el stream de la respuesta con `HttpClient` y pásalo a `M3uParser.ParseAsync(stream, classifier, cancellationToken)`.
+`PlaylistClient` usa `PlaylistClientOptions.Classifier` para cada entrada que analiza. Por defecto es `DefaultContentKindClassifier`. El valor no puede ser `null`.
 
 ## Descargar una lista con PlaylistClient
 
 `PlaylistClient` envía una petición GET con el `HttpClient` que le pases y analiza el cuerpo de la respuesta como M3U. Tú eres el dueño del `HttpClient` y quien lo libera; los tiempos de espera, los proxies y los handlers pertenecen a ese cliente. `PlaylistClient` no guarda las listas en una caché en disco.
 
-La petición lleva `Accept: */*` y un `User-Agent`. El User-Agent por defecto es `PlaylistClient.DefaultUserAgent` (`AmiIptvParser/1.0`). Algunos servidores Xtream rechazan las peticiones que no llevan un User-Agent que reconozcan, así que configura el tuyo con `PlaylistClientOptions` cuando haga falta. El constructor rechaza un User-Agent en blanco o que contenga saltos de línea.
+La petición lleva `Accept: */*` y un `User-Agent`. El User-Agent por defecto es `PlaylistClient.DefaultUserAgent` (`AmiIptvParser/1.0`). Algunos servidores Xtream rechazan las peticiones que no llevan un User-Agent que reconozcan, así que configura el tuyo con `PlaylistClientOptions` cuando haga falta. Ese mismo objeto de opciones lleva el `Classifier` descrito arriba. El constructor rechaza un User-Agent en blanco o que contenga saltos de línea.
 
 ```csharp
 using AmiIptvParser;
@@ -302,13 +312,13 @@ foreach (var movie in playlist.Entries.Movies().InGroup("Movies"))
 
 | Excepción | Cuándo |
 | --- | --- |
-| `PlaylistFormatException` | La URL de una entrada no se puede interpretar como URI, o una duración no cabe en `TimeSpan`. Si la URI no es válida, el mensaje indica el número de la entrada. |
+| `PlaylistFormatException` | La entrada tiene contenido pero ni cabecera `#EXTM3U` ni ninguna entrada (una página de error HTML, por ejemplo), la URL de una entrada no se puede interpretar como URI, o una duración no cabe en `TimeSpan`. Los mensajes de una URI no válida y de una duración demasiado grande indican el número de la entrada. |
 | `HttpRequestException` | `PlaylistClient.LoadAsync` recibió un estado HTTP que no es de éxito. El cuerpo no se analiza. `StatusCode` contiene el estado. |
 | `OperationCanceledException` | Se canceló el token de cancelación durante un análisis o una descarga. |
-| `ArgumentNullException` | Un argumento obligatorio, como el contenido, el reader, el stream, el clasificador, el `HttpClient` o la URL, es `null`. |
-| `ArgumentException` | `PlaylistClient.LoadAsync` recibió una URL relativa, el User-Agent está en blanco o contiene saltos de línea, o `InGroup` recibió un grupo en blanco. |
+| `ArgumentNullException` | Un argumento obligatorio, como el contenido, el reader, el stream, el clasificador, el `HttpClient` o la URL, es `null`, o un `with` o un inicializador asigna `null` a `Title`, `Url`, `Attributes`, `HeaderAttributes`, `UserAgent` o `Classifier`. |
+| `ArgumentException` | `PlaylistClient.LoadAsync` recibió una URL relativa, el User-Agent está en blanco o contiene saltos de línea, `InGroup` recibió un grupo en blanco, o un `with` o un inicializador asigna un array por defecto a `M3uPlaylist.Entries`. |
 
-El parser es tolerante con las listas incompletas: las líneas `#EXTINF` sin URL y las líneas de URL sin `#EXTINF` se omiten en lugar de lanzar una excepción. Un texto que no es M3U en absoluto, como una página de error HTML, se analiza como una lista vacía.
+El parser es tolerante con las listas incompletas: las líneas `#EXTINF` sin URL y las líneas de URL sin `#EXTINF` se omiten en lugar de lanzar una excepción, y una entrada vacía o formada solo por espacios en blanco es una lista vacía. Un texto que no es M3U en absoluto, como una página de error HTML, lanza `PlaylistFormatException`, tanto si viene de `M3uParser` como de una respuesta `200 OK` en `PlaylistClient.LoadAsync`.
 
 ```csharp
 using AmiIptvParser;
@@ -333,7 +343,7 @@ catch (PlaylistFormatException ex)
 
 ## Igualdad por valor
 
-`M3uPlaylist`, `PlaylistEntry` y `PlaylistClientOptions` son records con propiedades de solo lectura. `M3uPlaylist` y `PlaylistEntry` comparan sus colecciones por contenido: dos listas analizadas a partir del mismo texto son iguales y tienen el mismo código hash, aunque sus arrays de entradas y sus diccionarios de atributos sean instancias distintas. El orden de los atributos dentro de un diccionario no importa. Las entradas se comparan en orden, así que dos listas con las mismas entradas en distinto orden no son iguales.
+`M3uPlaylist`, `PlaylistEntry` y `PlaylistClientOptions` son records. Sus propiedades son de solo inicialización, así que puedes crear una copia modificada con una expresión `with`. `M3uPlaylist` y `PlaylistEntry` comparan sus colecciones por contenido: dos listas analizadas a partir del mismo texto son iguales y tienen el mismo código hash, aunque sus arrays de entradas y sus diccionarios de atributos sean instancias distintas. El orden de los atributos dentro de un diccionario no importa. Las entradas se comparan en orden, así que dos listas con las mismas entradas en distinto orden no son iguales.
 
 ```csharp
 using AmiIptvParser;
@@ -345,6 +355,23 @@ if (first == second)
 {
     Console.WriteLine("The playlists have the same content.");
 }
+```
+
+Las propiedades que no admiten `null` conservan sus garantías en una copia: asignar `null` a `Title`, `Url` o `Attributes`, o un array por defecto a `M3uPlaylist.Entries`, lanza una excepción. Las que admiten `null` (`TvgId`, `TvgName`, `LogoUrl`, `Group`, `Duration`) sí se pueden poner a `null`.
+
+```csharp
+using System.Collections.Immutable;
+using AmiIptvParser;
+
+var playlist = M3uParser.Parse(File.ReadAllText("channels.m3u"));
+
+// Rename the first entry and drop its group, without touching the original.
+var entry = playlist.Entries[0] with { Title = "Renamed", Group = null };
+
+// Swap one entry in a copy of the playlist.
+var edited = playlist with { Entries = playlist.Entries.SetItem(0, entry) };
+
+Console.WriteLine(edited == playlist); // False
 ```
 
 ## Migrar desde 0.0.x
