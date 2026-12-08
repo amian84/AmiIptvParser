@@ -4,7 +4,8 @@ namespace AmiIptvParser;
 
 /// <summary>
 /// Downloads an M3U playlist with a caller-owned <see cref="HttpClient"/> and parses it.
-/// The caller disposes the client. This type does not cache playlists on disk.
+/// The caller disposes the client. Entries are classified with
+/// <see cref="PlaylistClientOptions.Classifier"/>. This type does not cache playlists on disk.
 /// </summary>
 public sealed partial class PlaylistClient
 {
@@ -14,6 +15,7 @@ public sealed partial class PlaylistClient
     private readonly HttpClient _httpClient;
     private readonly ILogger<PlaylistClient>? _logger;
     private readonly string _userAgent;
+    private readonly IContentKindClassifier _classifier;
 
     /// <summary>Creates a client.</summary>
     /// <param name="httpClient">Caller-owned client. Timeouts and handlers belong to it.</param>
@@ -37,6 +39,7 @@ public sealed partial class PlaylistClient
         _httpClient = httpClient;
         _logger = logger;
         _userAgent = settings.UserAgent;
+        _classifier = settings.Classifier;
     }
 
     /// <summary>
@@ -81,7 +84,7 @@ public sealed partial class PlaylistClient
         await using var stream = await response.Content
             .ReadAsStreamAsync(cancellationToken)
             .ConfigureAwait(false);
-        var playlist = await M3uParser.ParseAsync(stream, cancellationToken).ConfigureAwait(false);
+        var playlist = await M3uParser.ParseAsync(stream, _classifier, cancellationToken).ConfigureAwait(false);
         if (_logger is { } loadedLogger && loadedLogger.IsEnabled(LogLevel.Debug))
         {
             LogLoaded(loadedLogger, playlist.Entries.Length);

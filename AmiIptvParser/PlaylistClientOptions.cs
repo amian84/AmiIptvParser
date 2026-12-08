@@ -16,6 +16,21 @@ public sealed record PlaylistClientOptions
     /// </summary>
     public string UserAgent { get; }
 
-    /// <summary>Options that send <see cref="PlaylistClient.DefaultUserAgent"/>.</summary>
+    /// <summary>
+    /// Assigns <see cref="PlaylistEntry.Kind"/> to every entry the client parses.
+    /// Defaults to <see cref="DefaultContentKindClassifier"/>.
+    /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IContentKindClassifier Classifier
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    } = DefaultContentKindClassifier.Instance;
+
+    /// <summary>Options that send <see cref="PlaylistClient.DefaultUserAgent"/> and classify with <see cref="DefaultContentKindClassifier"/>.</summary>
     public static PlaylistClientOptions Default { get; } = new(PlaylistClient.DefaultUserAgent);
 }

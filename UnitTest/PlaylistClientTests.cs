@@ -195,6 +195,44 @@ public sealed class PlaylistClientTests
         content.StreamOpened.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Should_UseCustomClassifier_When_OptionsSupplyOne()
+    {
+        const string body = "#EXTM3U\n#EXTINF:-1,News\nhttp://example.test/live\n";
+        using var provider = TestClients.CreateProvider(new RecordingHandler(HttpStatusCode.OK, body));
+        var options = new PlaylistClientOptions("CustomPlayer/2") { Classifier = new FixedKindClassifier(ContentKind.Movie) };
+        var client = new PlaylistClient(TestClients.CreateHttpClient(provider), options);
+
+        var playlist = await client.LoadAsync(
+            new Uri("http://example.test/list.m3u"),
+            TestContext.Current.CancellationToken);
+
+        playlist.Entries.Should().ContainSingle().Which.Kind.Should().Be(ContentKind.Movie);
+    }
+
+    [Fact]
+    public async Task Should_UseDefaultClassifier_When_OptionsDoNotSupplyOne()
+    {
+        const string body = "#EXTM3U\n#EXTINF:-1,Dune\nhttp://example.test/movie/user/pass/10.mp4\n";
+        using var provider = TestClients.CreateProvider(new RecordingHandler(HttpStatusCode.OK, body));
+        var client = new PlaylistClient(TestClients.CreateHttpClient(provider), new PlaylistClientOptions("CustomPlayer/2"));
+
+        var playlist = await client.LoadAsync(
+            new Uri("http://example.test/list.m3u"),
+            TestContext.Current.CancellationToken);
+
+        playlist.Entries.Should().ContainSingle().Which.Kind.Should().Be(ContentKind.Movie);
+        PlaylistClientOptions.Default.Classifier.Should().BeOfType<DefaultContentKindClassifier>();
+    }
+
+    [Fact]
+    public void Should_Throw_When_ClassifierIsNull()
+    {
+        var act = () => new PlaylistClientOptions("CustomPlayer/2") { Classifier = null! };
+
+        act.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("value");
+    }
+
     private static IPlaylistHttpHandler HandlerReturning(
         Func<HttpRequestMessage, CancellationToken, HttpResponseMessage> send)
     {
@@ -286,6 +324,11 @@ public sealed class PlaylistClientTests
             };
             return Task.FromResult(response);
         }
+    }
+
+    private sealed class FixedKindClassifier(ContentKind kind) : IContentKindClassifier
+    {
+        public ContentKind Classify(PlaylistEntry entry) => kind;
     }
 
     private sealed class ListLogger<T> : ILogger<T>

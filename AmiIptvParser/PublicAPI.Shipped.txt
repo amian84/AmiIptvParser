@@ -20,6 +20,8 @@ AmiIptvParser.PlaylistClient.LoadAsync(System.Uri! url, System.Threading.Cancell
 AmiIptvParser.PlaylistClient.PlaylistClient(System.Net.Http.HttpClient! httpClient, AmiIptvParser.PlaylistClientOptions? options = null, Microsoft.Extensions.Logging.ILogger<AmiIptvParser.PlaylistClient!>? logger = null) -> void
 AmiIptvParser.PlaylistClientOptions
 AmiIptvParser.PlaylistClientOptions.<Clone>$() -> AmiIptvParser.PlaylistClientOptions!
+AmiIptvParser.PlaylistClientOptions.Classifier.get -> AmiIptvParser.IContentKindClassifier!
+AmiIptvParser.PlaylistClientOptions.Classifier.init -> void
 AmiIptvParser.PlaylistClientOptions.Equals(AmiIptvParser.PlaylistClientOptions? other) -> bool
 AmiIptvParser.PlaylistClientOptions.PlaylistClientOptions(string! userAgent) -> void
 AmiIptvParser.PlaylistClientOptions.UserAgent.get -> string!

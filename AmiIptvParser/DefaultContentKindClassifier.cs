@@ -14,6 +14,9 @@ public sealed partial class DefaultContentKindClassifier : IContentKindClassifie
         [".mkv", ".avi", ".mp4", ".m4v", ".mov", ".wmv", ".flv", ".webm", ".mpg", ".mpeg"],
         StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Shared instance used when no classifier is supplied. The classifier keeps no state.</summary>
+    internal static DefaultContentKindClassifier Instance { get; } = new();
+
     /// <summary>Classifies <paramref name="entry"/>.</summary>
     /// <param name="entry">Entry to classify. Its current <see cref="PlaylistEntry.Kind"/> is ignored.</param>
     /// <returns>Live, movie, or episode.</returns>

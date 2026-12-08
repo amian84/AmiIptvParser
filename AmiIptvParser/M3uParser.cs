@@ -15,7 +15,7 @@ public static class M3uParser
 {
     private const int ReaderBufferSize = 4096;
 
-    private static readonly IContentKindClassifier DefaultClassifier = new DefaultContentKindClassifier();
+    private static readonly IContentKindClassifier DefaultClassifier = DefaultContentKindClassifier.Instance;
 
     /// <summary>Parses <paramref name="content"/> with <see cref="DefaultContentKindClassifier"/>.</summary>
     /// <param name="content">Playlist text. A leading U+FEFF is ignored.</param>
