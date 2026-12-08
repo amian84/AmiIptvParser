@@ -7,7 +7,7 @@ namespace AmiIptvParser;
 /// <summary>
 /// Parses M3U and M3U8 text. Entries without attributes are kept. The title is the text after
 /// the first comma that sits outside quotes. Attribute keys are stored lowercase; values are
-/// kept as written. A leading byte-order mark is accepted.
+/// kept as written. A leading U+FEFF byte-order mark is ignored whichever overload reads the text.
 /// An <c>#EXTINF</c> that never gets a URI is dropped. Overloads without a classifier use
 /// <see cref="DefaultContentKindClassifier"/>.
 /// </summary>
@@ -31,23 +31,18 @@ public static class M3uParser
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(classifier);
-        if (content.Length > 0 && content[0] == '\uFEFF')
-        {
-            content = content[1..];
-        }
-
         using var reader = new StringReader(content);
         return Parse(reader, classifier);
     }
 
     /// <summary>Parses lines from <paramref name="reader"/> with <see cref="DefaultContentKindClassifier"/>.</summary>
-    /// <param name="reader">Line source. The caller owns and disposes it.</param>
+    /// <param name="reader">Line source. The caller owns and disposes it. A leading U+FEFF is ignored.</param>
     /// <returns>The playlist.</returns>
     public static M3uPlaylist Parse(TextReader reader)
         => Parse(reader, DefaultClassifier);
 
     /// <summary>Parses lines from <paramref name="reader"/> and classifies each entry with <paramref name="classifier"/>.</summary>
-    /// <param name="reader">Line source. The caller owns and disposes it.</param>
+    /// <param name="reader">Line source. The caller owns and disposes it. A leading U+FEFF is ignored.</param>
     /// <param name="classifier">Assigns <see cref="PlaylistEntry.Kind"/>. Required.</param>
     /// <returns>The playlist.</returns>
     public static M3uPlaylist Parse(TextReader reader, IContentKindClassifier classifier)

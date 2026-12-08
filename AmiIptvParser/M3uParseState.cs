@@ -13,6 +13,7 @@ internal sealed partial class M3uParseState
     private string? _extGrp;
     private TimeSpan? _pendingDuration;
     private bool _headerRead;
+    private bool _firstLine = true;
     private bool _hasPending;
     private int _nextNumber = 1;
 
@@ -29,6 +30,15 @@ internal sealed partial class M3uParseState
 
     public PlaylistEntry? Consume(string line)
     {
+        if (_firstLine)
+        {
+            _firstLine = false;
+            if (line.Length > 0 && line[0] == '\uFEFF')
+            {
+                line = line[1..];
+            }
+        }
+
         var trimmed = line.Trim();
         if (trimmed.Length == 0)
         {

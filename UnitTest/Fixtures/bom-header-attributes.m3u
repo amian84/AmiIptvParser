@@ -1,0 +1,3 @@
+﻿#EXTM3U url-tvg="http://example.test/epg.xml"
+#EXTINF:-1 tvg-id="news.one" group-title="News",News One
+http://example.test/news

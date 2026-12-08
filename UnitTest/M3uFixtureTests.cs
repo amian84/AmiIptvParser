@@ -55,6 +55,51 @@ public sealed class M3uFixtureTests
     }
 
     [Fact]
+    public void Should_KeepHeaderAttributes_When_TextReaderStartsWithBom()
+    {
+        var text = Encoding.UTF8.GetString(PlaylistFixtures.ReadBytes(PlaylistFixtures.BomHeaderAttributes));
+        text[0].Should().Be('\uFEFF');
+        using var reader = new StringReader(text);
+
+        var playlist = M3uParser.Parse(reader);
+
+        playlist.HeaderAttributes.Should().ContainKey("url-tvg")
+            .WhoseValue.Should().Be("http://example.test/epg.xml");
+        playlist.Entries.Should().ContainSingle().Which.TvgId.Should().Be("news.one");
+    }
+
+    [Fact]
+    public void Should_KeepHeaderAttributes_When_StringStartsWithBom()
+    {
+        var text = Encoding.UTF8.GetString(PlaylistFixtures.ReadBytes(PlaylistFixtures.BomHeaderAttributes));
+
+        var playlist = M3uParser.Parse(text);
+
+        playlist.HeaderAttributes.Should().ContainKey("url-tvg");
+    }
+
+    [Fact]
+    public async Task Should_KeepHeaderAttributes_When_StreamStartsWithBom()
+    {
+        await using var stream = PlaylistFixtures.Open(PlaylistFixtures.BomHeaderAttributes);
+
+        var playlist = await M3uParser.ParseAsync(stream, TestContext.Current.CancellationToken);
+
+        playlist.HeaderAttributes.Should().ContainKey("url-tvg");
+    }
+
+    [Fact]
+    public void Should_KeepHeaderAttributes_When_ClassifierOverloadReadsATextReaderWithBom()
+    {
+        var text = Encoding.UTF8.GetString(PlaylistFixtures.ReadBytes(PlaylistFixtures.BomHeaderAttributes));
+        using var reader = new StringReader(text);
+
+        var playlist = M3uParser.Parse(reader, new DefaultContentKindClassifier());
+
+        playlist.HeaderAttributes.Should().ContainKey("url-tvg");
+    }
+
+    [Fact]
     public void Should_KeepEntries_When_FixtureUsesCarriageReturn()
     {
         var bytes = PlaylistFixtures.ReadBytes(PlaylistFixtures.Crlf);
