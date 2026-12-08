@@ -13,6 +13,8 @@ internal sealed partial class M3uParseState
     private string? _extGrp;
     private TimeSpan? _pendingDuration;
     private bool _headerRead;
+    private bool _firstLine = true;
+    private bool _sawContent;
     private bool _hasPending;
     private int _nextNumber = 1;
 
@@ -29,12 +31,22 @@ internal sealed partial class M3uParseState
 
     public PlaylistEntry? Consume(string line)
     {
+        if (_firstLine)
+        {
+            _firstLine = false;
+            if (line.Length > 0 && line[0] == '\uFEFF')
+            {
+                line = line[1..];
+            }
+        }
+
         var trimmed = line.Trim();
         if (trimmed.Length == 0)
         {
             return null;
         }
 
+        _sawContent = true;
         if (trimmed[0] == '#')
         {
             ConsumeTag(trimmed);
@@ -42,6 +54,19 @@ internal sealed partial class M3uParseState
         }
 
         return ConsumeUrl(trimmed);
+    }
+
+    /// <summary>
+    /// Call once the input is exhausted. Whitespace-only input is an empty playlist. Any other input
+    /// must have an <c>#EXTM3U</c> header or at least one entry, or it is not M3U.
+    /// </summary>
+    public void EnsurePlaylist()
+    {
+        if (_sawContent && !_headerRead && _nextNumber == 1)
+        {
+            throw new PlaylistFormatException(
+                "The input is not an M3U playlist: it has no #EXTM3U header and no entries.");
+        }
     }
 
     private void ConsumeTag(string line)
@@ -70,7 +95,7 @@ internal sealed partial class M3uParseState
         _hasPending = true;
         _pendingAttributes = new Dictionary<string, string>(StringComparer.Ordinal);
         var span = rest.AsSpan().TrimStart();
-        var consumed = ReadDuration(span, out _pendingDuration);
+        var consumed = ReadDuration(span, _nextNumber, out _pendingDuration);
         var afterDuration = span[consumed..].TrimStart();
         var comma = IndexOfCommaOutsideQuotes(afterDuration);
         if (comma < 0)
@@ -126,7 +151,7 @@ internal sealed partial class M3uParseState
         _extGrp = null;
     }
 
-    private static int ReadDuration(ReadOnlySpan<char> text, out TimeSpan? duration)
+    private static int ReadDuration(ReadOnlySpan<char> text, int entryNumber, out TimeSpan? duration)
     {
         duration = null;
         if (text.IsEmpty)
@@ -171,7 +196,10 @@ internal sealed partial class M3uParseState
 
         if (seconds > TimeSpan.MaxValue.TotalSeconds)
         {
-            throw new PlaylistFormatException("Playlist entry duration is outside the supported range.");
+            throw new PlaylistFormatException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Playlist entry {entryNumber} has a duration outside the supported range."));
         }
 
         duration = TimeSpan.FromSeconds(seconds);

@@ -7,6 +7,7 @@ internal static class PlaylistFixtures
     public const string NoAttributes = "Fixtures.no-attributes.m3u";
     public const string CommaInTitle = "Fixtures.comma-in-title.m3u";
     public const string Bom = "Fixtures.bom.m3u";
+    public const string BomHeaderAttributes = "Fixtures.bom-header-attributes.m3u";
     public const string Crlf = "Fixtures.crlf.m3u";
     public const string LiveM3u8 = "Fixtures.live.m3u8";
     public const string XtreamMovie = "Fixtures.xtream-movie.m3u";
