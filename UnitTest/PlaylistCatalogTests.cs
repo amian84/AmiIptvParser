@@ -153,6 +153,8 @@ public sealed class PlaylistCatalogTests
 
         page.TotalCount.Should().Be(1);
         page.Items[0].Entry.Title.Should().Be("La 1 SD");
+        page.Items[0].Variants.Select(variant => variant.Title).Should().Equal("La 1 SD");
+        page.Items[0].HasVariants.Should().BeFalse();
     }
 
     [Fact]

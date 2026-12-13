@@ -7,7 +7,8 @@ namespace AmiIptvParser;
 /// <see cref="Skip"/>/<see cref="Take"/> window of the filtered,
 /// grouped result. Filtering runs before grouping, so a search or a
 /// predicate that matches any variant surfaces the item, represented
-/// by its first matching variant.
+/// by its first matching variant, and the item carries only the
+/// variants that matched the filter.
 /// </summary>
 public sealed class PlaylistQuery
 {

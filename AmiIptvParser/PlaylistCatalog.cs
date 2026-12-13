@@ -145,7 +145,8 @@ public sealed class PlaylistCatalog
     /// title search, and the optional application predicate, groups
     /// repeated channels when the options say so, and returns only the
     /// requested window of items plus the total. Filtering runs before
-    /// grouping, so a match on any variant surfaces its item.
+    /// grouping, so a match on any variant surfaces its item, which
+    /// carries only the variants that matched the filter.
     /// </summary>
     /// <param name="query">Query to run.</param>
     /// <returns>The requested window and the total item count.</returns>
