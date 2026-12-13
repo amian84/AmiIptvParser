@@ -4,12 +4,13 @@
 
 [![CI](https://github.com/amian84/AmiIptvParser/actions/workflows/ci.yml/badge.svg)](https://github.com/amian84/AmiIptvParser/actions/workflows/ci.yml)
 
-Analiza listas IPTV en formato M3U y M3U8. La librería tiene como destino `net10.0` y no escribe ninguna caché en disco. Su única dependencia de NuGet es `Microsoft.Extensions.Logging.Abstractions`. El argumento de logger de `PlaylistClient` es opcional.
+Analiza listas IPTV en formato M3U y M3U8 y consúltalas como un catálogo procesado: canales repetidos agrupados en elementos con variantes, separadores y grupos de adultos filtrados, episodios agrupados en series y consultas por ventana para listas grandes. La librería tiene como destino `net10.0`; exporta la lista procesada como JSON para la copia local de la aplicación, pero dónde vive ese fichero y cuándo se refresca es cosa de la aplicación. Su única dependencia de NuGet es `Microsoft.Extensions.Logging.Abstractions`. El argumento de logger de `PlaylistClient` es opcional.
 
 - Lee una lista desde una cadena, un `TextReader`, un `Stream` o un archivo, y devuelve un `M3uPlaylist` inmutable.
 - Cada `PlaylistEntry` expone su número, título, URL, `tvg-id`, `tvg-name`, `tvg-logo`, grupo, duración, tipo de contenido y todos los atributos de su línea `#EXTINF`.
 - Clasifica las entradas como directo, película o episodio con las reglas por defecto, o conecta tu propio clasificador.
 - Descarga una lista remota con `PlaylistClient`, que usa el `HttpClient` que le pases.
+- Carga un `PlaylistCatalog` desde una URL o desde el JSON que exportó un catálogo, y consúltalo por tipo, grupo y búsqueda en ventanas (`Skip`/`Take`) en vez de materializar la lista entera.
 
 Licencia: [MIT](https://github.com/amian84/AmiIptvParser/blob/main/LICENSE).
 
@@ -22,6 +23,7 @@ Licencia: [MIT](https://github.com/amian84/AmiIptvParser/blob/main/LICENSE).
 - [Clasificación del tipo de contenido](#clasificación-del-tipo-de-contenido)
 - [Descargar una lista con PlaylistClient](#descargar-una-lista-con-playlistclient)
 - [Filtrar y agrupar entradas](#filtrar-y-agrupar-entradas)
+- [El catálogo: agrupación, filtros y consultas por ventana](#el-catálogo-agrupación-filtros-y-consultas-por-ventana)
 - [Errores](#errores)
 - [Igualdad por valor](#igualdad-por-valor)
 - [Migrar desde 0.0.x](#migrar-desde-00x)
@@ -308,14 +310,71 @@ foreach (var movie in playlist.Entries.Movies().InGroup("Movies"))
 }
 ```
 
+## El catálogo: agrupación, filtros y consultas por ventana
+
+`PlaylistCatalog` es la lista procesada que comparten todas las aplicaciones: agrupa los canales repetidos en un solo elemento con variantes («La 1 HD 1080», «La 1 HD» y «La 1 SD» son un elemento), oculta las entradas separadoras y, si se le pide, los grupos de contenido para adultos, agrupa los episodios en series con temporadas y responde consultas por ventana para que la aplicación solo cree sus objetos de fila para los elementos que se ven, en vez de uno por cada entrada de una lista que puede tener cientos de miles.
+
+`PlaylistLoader` carga el catálogo. Cuándo refrescar lo decide la aplicación: llama a la sobrecarga de URL para descargar y analizar, o a la de JSON para entrar con su copia local. El catálogo exporta esa copia como JSON (`ExportJson`); dónde vive el fichero es cosa de la aplicación. La exportación lleva la fecha de carga (`LoadedAt`), para que la aplicación sepa si su copia está caducada.
+
+```csharp
+using AmiIptvParser;
+
+using var http = new HttpClient();
+var loader = new PlaylistLoader(http);
+var options = new PlaylistCatalogOptions { HideAdultContent = true };
+
+// Refrescar: descargar y analizar. Después guardar la copia local.
+PlaylistCatalog catalog = await loader.LoadAsync(new Uri("https://example.com/playlist.m3u"), options);
+await File.WriteAllTextAsync("playlist-cache.json", catalog.ExportJson());
+
+// Siguiente arranque: entrar con la copia local, sin volver a analizar el M3U.
+catalog = await PlaylistLoader.LoadJsonFileAsync("playlist-cache.json", options);
+
+foreach (var group in catalog.Groups(ContentKind.Live))
+{
+    Console.WriteLine(group);
+}
+
+// Una ventana de un grupo, según se hace scroll: 40 elementos cada vez.
+PlaylistPage page = catalog.Query(new PlaylistQuery
+{
+    Kind = ContentKind.Live,
+    Group = "Spain",
+    SearchText = "la 1",
+    Skip = 0,
+    Take = 40,
+});
+Console.WriteLine($"{page.Items.Length} de {page.TotalCount}");
+foreach (PlaylistItem item in page.Items)
+{
+    Console.WriteLine(item.Entry.Title);
+    if (item.HasVariants)
+    {
+        Console.WriteLine(string.Join(", ", item.VariantLabels));
+    }
+}
+
+// Series, agrupadas desde los episodios y ordenadas por título.
+SeriesPage series = catalog.QuerySeries(new SeriesQuery { Take = 40 });
+foreach (SeriesItem show in series.Items)
+{
+    Console.WriteLine($"{show.Title}: {show.EpisodeCount} episodios");
+}
+```
+
+La configuración de visualización vive en los ajustes de la aplicación y llega al catálogo como `PlaylistCatalogOptions`: `GroupRepeatedChannels` (por defecto true), `HideSeparators` (por defecto true) y `HideAdultContent` (por defecto false). El filtrado corre antes de la agrupación, así que una búsqueda o un predicado de la aplicación (`PlaylistQuery.Filter`, por ejemplo «es favorito») que case con cualquier variante hace aparecer el elemento, representado por su primera variante que casa. `PlaylistQuery.SortOrder` mantiene el orden de la lista por defecto y puede ordenar por título, sin distinguir mayúsculas ni tildes.
+
+Las reglas de agrupación también son públicas por separado: `ChannelGrouping.GroupKey` y `ChannelGrouping.VariantLabels`, `ChannelSeparators.IsSeparator`, `AdultContentFilter.IsAdultGroup`, y `SeriesGrouping.BaseTitle`, `SeasonNumber` y `EpisodeNumber`.
+
 ## Errores
 
 | Excepción | Cuándo |
 | --- | --- |
-| `PlaylistFormatException` | La entrada tiene contenido pero ni cabecera `#EXTM3U` ni ninguna entrada (una página de error HTML, por ejemplo), la URL de una entrada no se puede interpretar como URI, o una duración no cabe en `TimeSpan`. Los mensajes de una URI no válida y de una duración demasiado grande indican el número de la entrada. |
+| `PlaylistFormatException` | El JSON exportado que se pasa a `PlaylistLoader.FromJson`, `LoadJsonAsync` o `LoadJsonFileAsync` no se puede leer, tiene una versión no soportada o guarda una entrada no utilizable. También cuando la entrada tiene contenido pero ni cabecera `#EXTM3U` ni ninguna entrada (una página de error HTML, por ejemplo), la URL de una entrada no se puede interpretar como URI, o una duración no cabe en `TimeSpan`. Los mensajes de una URI no válida y de una duración demasiado grande indican el número de la entrada. |
 | `HttpRequestException` | `PlaylistClient.LoadAsync` recibió un estado HTTP que no es de éxito. El cuerpo no se analiza. `StatusCode` contiene el estado. |
 | `OperationCanceledException` | Se canceló el token de cancelación durante un análisis o una descarga. |
 | `ArgumentNullException` | Un argumento obligatorio, como el contenido, el reader, el stream, el clasificador, el `HttpClient` o la URL, es `null`, o un `with` o un inicializador asigna `null` a `Title`, `Url`, `Attributes`, `HeaderAttributes`, `UserAgent` o `Classifier`. |
+| `ArgumentOutOfRangeException` | Una consulta al catálogo recibió un `Skip` negativo, un `Take` no positivo o un `ContentKind` desconocido. |
 | `ArgumentException` | `PlaylistClient.LoadAsync` recibió una URL relativa, el User-Agent está en blanco o contiene saltos de línea, `InGroup` recibió un grupo en blanco, o un `with` o un inicializador asigna un array por defecto a `M3uPlaylist.Entries`. |
 
 El parser es tolerante con las listas incompletas: las líneas `#EXTINF` sin URL y las líneas de URL sin `#EXTINF` se omiten en lugar de lanzar una excepción, y una entrada vacía o formada solo por espacios en blanco es una lista vacía. Un texto que no es M3U en absoluto, como una página de error HTML, lanza `PlaylistFormatException`, tanto si viene de `M3uParser` como de una respuesta `200 OK` en `PlaylistClient.LoadAsync`.

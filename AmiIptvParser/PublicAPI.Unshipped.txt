@@ -1,1 +1,104 @@
 #nullable enable
+AmiIptvParser.AdultContentFilter
+AmiIptvParser.ChannelGrouping
+AmiIptvParser.ChannelSeparators
+AmiIptvParser.PlaylistCatalog
+AmiIptvParser.PlaylistCatalog.EntryCount.get -> int
+AmiIptvParser.PlaylistCatalog.ExportJson() -> string!
+AmiIptvParser.PlaylistCatalog.ExportJsonAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+AmiIptvParser.PlaylistCatalog.Groups(AmiIptvParser.ContentKind? kind = null) -> System.Collections.Immutable.ImmutableArray<string!>
+AmiIptvParser.PlaylistCatalog.LoadedAt.get -> System.DateTimeOffset?
+AmiIptvParser.PlaylistCatalog.Options.get -> AmiIptvParser.PlaylistCatalogOptions!
+AmiIptvParser.PlaylistCatalog.Playlist.get -> AmiIptvParser.M3uPlaylist!
+AmiIptvParser.PlaylistCatalog.PlaylistCatalog(AmiIptvParser.M3uPlaylist! playlist, AmiIptvParser.PlaylistCatalogOptions? options = null, System.DateTimeOffset? loadedAt = null) -> void
+AmiIptvParser.PlaylistCatalog.Query(AmiIptvParser.PlaylistQuery! query) -> AmiIptvParser.PlaylistPage!
+AmiIptvParser.PlaylistCatalog.QuerySeries(AmiIptvParser.SeriesQuery! query) -> AmiIptvParser.SeriesPage!
+AmiIptvParser.PlaylistCatalog.SeriesGroups() -> System.Collections.Immutable.ImmutableArray<string!>
+AmiIptvParser.PlaylistCatalogOptions
+AmiIptvParser.PlaylistCatalogOptions.<Clone>$() -> AmiIptvParser.PlaylistCatalogOptions!
+AmiIptvParser.PlaylistCatalogOptions.Equals(AmiIptvParser.PlaylistCatalogOptions? other) -> bool
+AmiIptvParser.PlaylistCatalogOptions.GroupRepeatedChannels.get -> bool
+AmiIptvParser.PlaylistCatalogOptions.GroupRepeatedChannels.init -> void
+AmiIptvParser.PlaylistCatalogOptions.HideAdultContent.get -> bool
+AmiIptvParser.PlaylistCatalogOptions.HideAdultContent.init -> void
+AmiIptvParser.PlaylistCatalogOptions.HideSeparators.get -> bool
+AmiIptvParser.PlaylistCatalogOptions.HideSeparators.init -> void
+AmiIptvParser.PlaylistCatalogOptions.PlaylistCatalogOptions() -> void
+AmiIptvParser.PlaylistItem
+AmiIptvParser.PlaylistItem.Entry.get -> AmiIptvParser.PlaylistEntry!
+AmiIptvParser.PlaylistItem.HasVariants.get -> bool
+AmiIptvParser.PlaylistItem.Key.get -> string!
+AmiIptvParser.PlaylistItem.VariantLabels.get -> System.Collections.Generic.IReadOnlyList<string!>!
+AmiIptvParser.PlaylistItem.Variants.get -> System.Collections.Immutable.ImmutableArray<AmiIptvParser.PlaylistEntry!>
+AmiIptvParser.PlaylistLoader
+AmiIptvParser.PlaylistLoader.LoadAsync(System.Uri! url, AmiIptvParser.PlaylistCatalogOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AmiIptvParser.PlaylistCatalog!>!
+AmiIptvParser.PlaylistLoader.PlaylistLoader(System.Net.Http.HttpClient! httpClient, AmiIptvParser.PlaylistClientOptions? clientOptions = null, Microsoft.Extensions.Logging.ILogger<AmiIptvParser.PlaylistClient!>? logger = null, System.TimeProvider? timeProvider = null) -> void
+AmiIptvParser.PlaylistPage
+AmiIptvParser.PlaylistPage.HasMore.get -> bool
+AmiIptvParser.PlaylistPage.Items.get -> System.Collections.Immutable.ImmutableArray<AmiIptvParser.PlaylistItem!>
+AmiIptvParser.PlaylistPage.Skip.get -> int
+AmiIptvParser.PlaylistPage.Take.get -> int
+AmiIptvParser.PlaylistPage.TotalCount.get -> int
+AmiIptvParser.PlaylistQuery
+AmiIptvParser.PlaylistQuery.Filter.get -> System.Func<AmiIptvParser.PlaylistEntry!, bool>?
+AmiIptvParser.PlaylistQuery.Filter.init -> void
+AmiIptvParser.PlaylistQuery.Group.get -> string?
+AmiIptvParser.PlaylistQuery.Group.init -> void
+AmiIptvParser.PlaylistQuery.Kind.get -> AmiIptvParser.ContentKind
+AmiIptvParser.PlaylistQuery.Kind.init -> void
+AmiIptvParser.PlaylistQuery.PlaylistQuery() -> void
+AmiIptvParser.PlaylistQuery.SearchText.get -> string?
+AmiIptvParser.PlaylistQuery.SearchText.init -> void
+AmiIptvParser.PlaylistQuery.Skip.get -> int
+AmiIptvParser.PlaylistQuery.Skip.init -> void
+AmiIptvParser.PlaylistQuery.SortOrder.get -> AmiIptvParser.PlaylistSortOrder
+AmiIptvParser.PlaylistQuery.SortOrder.init -> void
+AmiIptvParser.PlaylistQuery.Take.get -> int
+AmiIptvParser.PlaylistQuery.Take.init -> void
+AmiIptvParser.PlaylistSortOrder
+AmiIptvParser.PlaylistSortOrder.PlaylistOrder = 0 -> AmiIptvParser.PlaylistSortOrder
+AmiIptvParser.PlaylistSortOrder.Title = 1 -> AmiIptvParser.PlaylistSortOrder
+AmiIptvParser.SeriesGrouping
+AmiIptvParser.SeriesItem
+AmiIptvParser.SeriesItem.EpisodeCount.get -> int
+AmiIptvParser.SeriesItem.Groups.get -> System.Collections.Immutable.ImmutableArray<string!>
+AmiIptvParser.SeriesItem.Key.get -> string!
+AmiIptvParser.SeriesItem.LogoUrl.get -> string?
+AmiIptvParser.SeriesItem.Seasons.get -> System.Collections.Immutable.ImmutableArray<AmiIptvParser.SeriesSeasonItem!>
+AmiIptvParser.SeriesItem.Title.get -> string!
+AmiIptvParser.SeriesPage
+AmiIptvParser.SeriesPage.HasMore.get -> bool
+AmiIptvParser.SeriesPage.Items.get -> System.Collections.Immutable.ImmutableArray<AmiIptvParser.SeriesItem!>
+AmiIptvParser.SeriesPage.Skip.get -> int
+AmiIptvParser.SeriesPage.Take.get -> int
+AmiIptvParser.SeriesPage.TotalCount.get -> int
+AmiIptvParser.SeriesQuery
+AmiIptvParser.SeriesQuery.Group.get -> string?
+AmiIptvParser.SeriesQuery.Group.init -> void
+AmiIptvParser.SeriesQuery.SearchText.get -> string?
+AmiIptvParser.SeriesQuery.SearchText.init -> void
+AmiIptvParser.SeriesQuery.SeriesQuery() -> void
+AmiIptvParser.SeriesQuery.Skip.get -> int
+AmiIptvParser.SeriesQuery.Skip.init -> void
+AmiIptvParser.SeriesQuery.Take.get -> int
+AmiIptvParser.SeriesQuery.Take.init -> void
+AmiIptvParser.SeriesSeasonItem
+AmiIptvParser.SeriesSeasonItem.Episodes.get -> System.Collections.Immutable.ImmutableArray<AmiIptvParser.PlaylistEntry!>
+AmiIptvParser.SeriesSeasonItem.Number.get -> int?
+override AmiIptvParser.PlaylistCatalogOptions.Equals(object? obj) -> bool
+override AmiIptvParser.PlaylistCatalogOptions.GetHashCode() -> int
+override AmiIptvParser.PlaylistCatalogOptions.ToString() -> string!
+static AmiIptvParser.AdultContentFilter.IsAdultGroup(string? groupName) -> bool
+static AmiIptvParser.AdultContentFilter.Words.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static AmiIptvParser.ChannelGrouping.GroupKey(AmiIptvParser.PlaylistEntry! entry) -> string!
+static AmiIptvParser.ChannelGrouping.VariantLabels(System.Collections.Generic.IReadOnlyList<AmiIptvParser.PlaylistEntry!>! variants) -> System.Collections.Generic.IReadOnlyList<string!>!
+static AmiIptvParser.ChannelSeparators.IsSeparator(string? title) -> bool
+static AmiIptvParser.PlaylistCatalogOptions.Default.get -> AmiIptvParser.PlaylistCatalogOptions!
+static AmiIptvParser.PlaylistCatalogOptions.operator !=(AmiIptvParser.PlaylistCatalogOptions? left, AmiIptvParser.PlaylistCatalogOptions? right) -> bool
+static AmiIptvParser.PlaylistCatalogOptions.operator ==(AmiIptvParser.PlaylistCatalogOptions? left, AmiIptvParser.PlaylistCatalogOptions? right) -> bool
+static AmiIptvParser.PlaylistLoader.FromJson(string! json, AmiIptvParser.PlaylistCatalogOptions? options = null) -> AmiIptvParser.PlaylistCatalog!
+static AmiIptvParser.PlaylistLoader.LoadJsonAsync(System.IO.Stream! stream, AmiIptvParser.PlaylistCatalogOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AmiIptvParser.PlaylistCatalog!>!
+static AmiIptvParser.PlaylistLoader.LoadJsonFileAsync(string! jsonPath, AmiIptvParser.PlaylistCatalogOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AmiIptvParser.PlaylistCatalog!>!
+static AmiIptvParser.SeriesGrouping.BaseTitle(string? title) -> string!
+static AmiIptvParser.SeriesGrouping.EpisodeNumber(string? title) -> int?
+static AmiIptvParser.SeriesGrouping.SeasonNumber(string? title) -> int?
