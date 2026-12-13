@@ -6,6 +6,14 @@ The package version comes from a git tag: `v1.0.0` produces `1.0.0`. This sectio
 
 Packages `0.0.1` and `0.0.2` targeted `net6.0` and are not compatible with this API. There is no compatibility shim.
 
+## 1.1.0
+
+### Added
+
+- `PlaylistCatalog`, the processed playlist shared by every application: repeated channels grouped into one item with variants, separator entries and adult-content groups filtered by `PlaylistCatalogOptions` (`GroupRepeatedChannels`, `HideSeparators`, `HideAdultContent`), episodes grouped into series with seasons, and windowed queries (`PlaylistQuery`/`SeriesQuery` with `Skip`/`Take`, group, title search, application predicate, and title order) so an application only materializes the items on screen.
+- `PlaylistLoader`: load the catalog from a playlist URL (download and parse, stamped with `LoadedAt`) or from the JSON a catalog exported (`LoadJsonFileAsync`, `LoadJsonAsync`, `FromJson`), without parsing M3U again. When to refresh and where the local copy lives belong to the application; the library produces and consumes the JSON of its model (`PlaylistCatalog.ExportJson`/`ExportJsonAsync`), which carries the load stamp.
+- The grouping rules as public helpers: `ChannelGrouping.GroupKey`/`VariantLabels`, `ChannelSeparators.IsSeparator`, `AdultContentFilter.IsAdultGroup`/`Words`, and `SeriesGrouping.BaseTitle`/`SeasonNumber`/`EpisodeNumber`.
+
 ## 1.0.0
 
 ### Breaking

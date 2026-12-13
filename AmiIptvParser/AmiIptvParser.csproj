@@ -6,9 +6,9 @@
     <PackageId>AmiIptvParser</PackageId>
     <Title>AmiIptvParser</Title>
     <Authors>David Amian</Authors>
-    <Description>Parse IPTV playlists in M3U and M3U8 format.</Description>
+    <Description>Parse IPTV playlists in M3U and M3U8 format and query them as a processed catalog with grouping, filtering, series, JSON cache export, and windowed queries.</Description>
     <Copyright>Copyright (c) 2022-2026 David Amian</Copyright>
-    <PackageTags>iptv;m3u;m3u8;playlist;parser</PackageTags>
+    <PackageTags>iptv;m3u;m3u8;playlist;parser;catalog</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/amian84/AmiIptvParser</PackageProjectUrl>
@@ -45,6 +45,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="UnitTest" />
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
   </ItemGroup>

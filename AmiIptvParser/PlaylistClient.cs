@@ -13,7 +13,7 @@ public sealed partial class PlaylistClient
     public const string DefaultUserAgent = "AmiIptvParser/1.0";
 
     private readonly HttpClient _httpClient;
-    private readonly ILogger<PlaylistClient>? _logger;
+    private readonly ILogger? _logger;
     private readonly string _userAgent;
     private readonly IContentKindClassifier _classifier;
 
@@ -27,6 +27,14 @@ public sealed partial class PlaylistClient
         HttpClient httpClient,
         PlaylistClientOptions? options = null,
         ILogger<PlaylistClient>? logger = null)
+        : this(httpClient, options, (ILogger?)logger)
+    {
+    }
+
+    internal PlaylistClient(
+        HttpClient httpClient,
+        PlaylistClientOptions? options,
+        ILogger? logger)
     {
         ArgumentNullException.ThrowIfNull(httpClient);
         var settings = options ?? PlaylistClientOptions.Default;
