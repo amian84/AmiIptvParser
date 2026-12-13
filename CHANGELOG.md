@@ -6,7 +6,7 @@ The package version comes from a git tag: `v1.0.0` produces `1.0.0`. This sectio
 
 Packages `0.0.1` and `0.0.2` targeted `net6.0` and are not compatible with this API. There is no compatibility shim.
 
-## Unreleased
+## 1.1.0
 
 ### Added
 
