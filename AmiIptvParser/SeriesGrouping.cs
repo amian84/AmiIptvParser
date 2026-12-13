@@ -241,14 +241,17 @@ public static partial class SeriesGrouping
     // episodes without Eyy go last.
     private static List<PlaylistEntry> SortEpisodes(List<PlaylistEntry> episodes)
     {
-        episodes.Sort(static (left, right) =>
+        var numbered = episodes
+            .Select(entry => (Entry: entry, Number: EpisodeNumber(entry.Title) ?? int.MaxValue))
+            .ToList();
+        numbered.Sort(static (left, right) =>
         {
-            int byEpisode = (EpisodeNumber(left.Title) ?? int.MaxValue).CompareTo(EpisodeNumber(right.Title) ?? int.MaxValue);
+            int byEpisode = left.Number.CompareTo(right.Number);
             return byEpisode != 0
                 ? byEpisode
-                : string.Compare(left.Title, right.Title, StringComparison.OrdinalIgnoreCase);
+                : string.Compare(left.Entry.Title, right.Entry.Title, StringComparison.OrdinalIgnoreCase);
         });
-        return episodes;
+        return [.. numbered.Select(item => item.Entry)];
     }
 
     // Grouping key: the normalized base title (no accents, no case,

@@ -12,7 +12,7 @@ namespace AmiIptvParser;
 public static class AdultContentFilter
 {
     /// <summary>Words that mark a group as adult content, already normalized (lowercase, no accents).</summary>
-    public static IReadOnlyList<string> Words { get; } =
+    public static IReadOnlyList<string> Words { get; } = Array.AsReadOnly<string>(
     [
         "xxx",
         "adulto",
@@ -23,7 +23,7 @@ public static class AdultContentFilter
         "sexual",
         "pornografico",
         "pornografica",
-    ];
+    ]);
 
     /// <summary>Whether a group name marks adult content.</summary>
     /// <param name="groupName">Group name to check. Null or blank is not adult.</param>

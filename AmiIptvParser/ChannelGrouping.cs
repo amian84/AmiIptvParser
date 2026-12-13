@@ -124,7 +124,7 @@ public static class ChannelGrouping
             labels[i] = unique;
         }
 
-        return labels;
+        return labels.AsReadOnly();
     }
 
     private static string DisplayTitle(PlaylistEntry entry) =>

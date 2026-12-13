@@ -83,7 +83,7 @@ internal static class PlaylistJson
                 Kind = (int)entry.Kind,
                 Attributes = entry.Attributes.Count == 0
                     ? null
-                    : new Dictionary<string, string>(entry.Attributes, StringComparer.Ordinal),
+                    : entry.Attributes.ToDictionary(pair => pair.Key, pair => (string?)pair.Value, StringComparer.Ordinal),
             });
         }
 
@@ -93,7 +93,7 @@ internal static class PlaylistJson
             ExportedAt = exportedAt,
             HeaderAttributes = playlist.HeaderAttributes.Count == 0
                 ? null
-                : new Dictionary<string, string>(playlist.HeaderAttributes, StringComparer.Ordinal),
+                : playlist.HeaderAttributes.ToDictionary(pair => pair.Key, pair => (string?)pair.Value, StringComparer.Ordinal),
             Entries = entries,
         };
     }
@@ -117,22 +117,25 @@ internal static class PlaylistJson
         }
 
         var entries = ImmutableArray.CreateBuilder<PlaylistEntry>(dto.Entries.Count);
-        foreach (PlaylistEntryDto entry in dto.Entries)
+        foreach (PlaylistEntryDto? entry in dto.Entries)
         {
+            if (entry is null)
+            {
+                throw new PlaylistFormatException("The playlist JSON holds an empty entry.");
+            }
+
             entries.Add(FromDto(entry));
         }
 
         var playlist = new M3uPlaylist(
             entries.MoveToImmutable(),
-            dto.HeaderAttributes is null
-                ? ImmutableDictionary<string, string>.Empty
-                : dto.HeaderAttributes.ToImmutableDictionary(StringComparer.Ordinal));
+            ToAttributes(dto.HeaderAttributes));
         return (playlist, dto.ExportedAt);
     }
 
     private static PlaylistEntry FromDto(PlaylistEntryDto dto)
     {
-        if (dto.Title is null || dto.Url is null
+        if (dto.Title is null || string.IsNullOrWhiteSpace(dto.Url)
             || !Uri.TryCreate(dto.Url, UriKind.RelativeOrAbsolute, out Uri? url)
             || dto.Kind is < (int)ContentKind.Live or > (int)ContentKind.Episode)
         {
@@ -149,7 +152,30 @@ internal static class PlaylistJson
             dto.Group,
             dto.DurationTicks is { } ticks ? TimeSpan.FromTicks(ticks) : null,
             (ContentKind)dto.Kind,
-            dto.Attributes?.ToImmutableDictionary(StringComparer.Ordinal));
+            ToAttributes(dto.Attributes));
+    }
+
+    private static ImmutableDictionary<string, string> ToAttributes(
+        Dictionary<string, string?>? attributes)
+    {
+        if (attributes is null || attributes.Count == 0)
+        {
+            return ImmutableDictionary<string, string>.Empty;
+        }
+
+        var builder = ImmutableDictionary.CreateBuilder<string, string>(StringComparer.Ordinal);
+        foreach ((string key, string? value) in attributes)
+        {
+            if (value is null)
+            {
+                throw new PlaylistFormatException(
+                    $"The playlist JSON attribute '{key}' has no value.");
+            }
+
+            builder[key] = value;
+        }
+
+        return builder.ToImmutable();
     }
 }
 
@@ -159,7 +185,7 @@ internal sealed class PlaylistDto
 
     public DateTimeOffset? ExportedAt { get; set; }
 
-    public Dictionary<string, string>? HeaderAttributes { get; set; }
+    public Dictionary<string, string?>? HeaderAttributes { get; set; }
 
     public List<PlaylistEntryDto>? Entries { get; set; }
 }
@@ -184,7 +210,7 @@ internal sealed class PlaylistEntryDto
 
     public int Kind { get; set; }
 
-    public Dictionary<string, string>? Attributes { get; set; }
+    public Dictionary<string, string?>? Attributes { get; set; }
 }
 
 [JsonSourceGenerationOptions(

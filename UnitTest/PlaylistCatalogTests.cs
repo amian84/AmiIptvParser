@@ -272,6 +272,41 @@ public sealed class PlaylistCatalogTests
         take.Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    [Fact]
+    public void Should_Throw_When_SortOrderIsUnknown()
+    {
+        PlaylistCatalog catalog = Catalog(Live("La 1 HD", "Spain"));
+
+        Action act = () => catalog.Query(new PlaylistQuery { SortOrder = (PlaylistSortOrder)99 });
+
+        act.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public void Should_Throw_When_EntryKindIsUnknown()
+    {
+        var entry = new PlaylistEntry(
+            1,
+            "La 1 HD",
+            new Uri("http://example.test/live"),
+            kind: (ContentKind)99);
+
+        Action act = () => Catalog(entry);
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void Should_ReturnEveryItem_When_TakeIsHuge()
+    {
+        PlaylistCatalog catalog = Catalog(
+            Live("La 1 HD", "Spain"),
+            Episode("Show S01E01", "Series"));
+
+        catalog.Query(new PlaylistQuery { Take = int.MaxValue }).Items.Should().HaveCount(1);
+        catalog.QuerySeries(new SeriesQuery { Take = int.MaxValue }).Items.Should().HaveCount(1);
+    }
+
     internal static PlaylistCatalog Catalog(params PlaylistEntry[] entries) =>
         Catalog(null, entries);
 

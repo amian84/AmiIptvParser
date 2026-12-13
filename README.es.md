@@ -374,7 +374,7 @@ Las reglas de agrupación también son públicas por separado: `ChannelGrouping.
 | `HttpRequestException` | `PlaylistClient.LoadAsync` recibió un estado HTTP que no es de éxito. El cuerpo no se analiza. `StatusCode` contiene el estado. |
 | `OperationCanceledException` | Se canceló el token de cancelación durante un análisis o una descarga. |
 | `ArgumentNullException` | Un argumento obligatorio, como el contenido, el reader, el stream, el clasificador, el `HttpClient` o la URL, es `null`, o un `with` o un inicializador asigna `null` a `Title`, `Url`, `Attributes`, `HeaderAttributes`, `UserAgent` o `Classifier`. |
-| `ArgumentOutOfRangeException` | Una consulta al catálogo recibió un `Skip` negativo, un `Take` no positivo o un `ContentKind` desconocido. |
+| `ArgumentOutOfRangeException` | Una consulta al catálogo recibió un `Skip` negativo, un `Take` no positivo un `ContentKind` desconocido o un `PlaylistSortOrder` desconocido. |
 | `ArgumentException` | `PlaylistClient.LoadAsync` recibió una URL relativa, el User-Agent está en blanco o contiene saltos de línea, `InGroup` recibió un grupo en blanco, o un `with` o un inicializador asigna un array por defecto a `M3uPlaylist.Entries`. |
 
 El parser es tolerante con las listas incompletas: las líneas `#EXTINF` sin URL y las líneas de URL sin `#EXTINF` se omiten en lugar de lanzar una excepción, y una entrada vacía o formada solo por espacios en blanco es una lista vacía. Un texto que no es M3U en absoluto, como una página de error HTML, lanza `PlaylistFormatException`, tanto si viene de `M3uParser` como de una respuesta `200 OK` en `PlaylistClient.LoadAsync`.

@@ -124,6 +124,17 @@ public sealed class PlaylistLoaderTests
         act.Should().Throw<PlaylistFormatException>().WithMessage("*99*");
     }
 
+    [Theory]
+    [InlineData("""{"version":1,"entries":[null]}""")]
+    [InlineData("""{"version":1,"entries":[{"number":1,"title":"La 1","url":"","kind":0}]}""")]
+    [InlineData("""{"version":1,"headerAttributes":{"x-tvg-url":null},"entries":[]}""")]
+    public void Should_Throw_When_JsonEntryIsNotUsable(string json)
+    {
+        Action act = () => PlaylistLoader.FromJson(json);
+
+        act.Should().Throw<PlaylistFormatException>();
+    }
+
     private sealed class StubHandler(string body) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(

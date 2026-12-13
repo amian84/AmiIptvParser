@@ -54,6 +54,13 @@ public sealed class PlaylistCatalog
         for (int i = 0; i < _entries.Length; i++)
         {
             PlaylistEntry entry = _entries[i];
+            if (!Enum.IsDefined(entry.Kind))
+            {
+                throw new ArgumentException(
+                    $"Entry {entry.Number} has an unknown content kind.",
+                    nameof(playlist));
+            }
+
             byKind[(int)entry.Kind].Add(i);
             _displayable[i] = IsDisplayable(entry, adultByGroup);
         }
@@ -125,6 +132,14 @@ public sealed class PlaylistCatalog
     {
         ArgumentNullException.ThrowIfNull(query);
         ValidateKind(query.Kind);
+        if (!Enum.IsDefined(query.SortOrder))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(query),
+                query.SortOrder,
+                "Unknown sort order.");
+        }
+
         ValidateWindow(query.Skip, query.Take);
 
         List<int> matching = MatchingIndices(query);
@@ -146,7 +161,8 @@ public sealed class PlaylistCatalog
 
         string? group = string.IsNullOrWhiteSpace(query.Group) ? null : query.Group;
         bool search = !string.IsNullOrWhiteSpace(query.SearchText);
-        var window = ImmutableArray.CreateBuilder<SeriesItem>(query.Take);
+        var window = ImmutableArray.CreateBuilder<SeriesItem>(
+            Math.Min(query.Take, _series.Value.Items.Count));
         int total = 0;
         foreach (SeriesItem series in _series.Value.Items)
         {
@@ -276,7 +292,8 @@ public sealed class PlaylistCatalog
             matching.Sort((left, right) => CompareTitles(left, right));
         }
 
-        var window = ImmutableArray.CreateBuilder<PlaylistItem>(query.Take);
+        var window = ImmutableArray.CreateBuilder<PlaylistItem>(
+            Math.Min(query.Take, Math.Max(0, matching.Count - query.Skip)));
         for (int i = query.Skip; i < matching.Count && window.Count < query.Take; i++)
         {
             PlaylistEntry entry = _entries[matching[i]];
@@ -312,7 +329,7 @@ public sealed class PlaylistCatalog
             slots.Sort((left, right) => CompareTitles(representatives[left], representatives[right]));
         }
 
-        var windowSlots = new List<int>(query.Take);
+        var windowSlots = new List<int>(Math.Min(query.Take, Math.Max(0, slots.Count - query.Skip)));
         var windowPositionByKey = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = query.Skip; i < slots.Count && windowSlots.Count < query.Take; i++)
         {
