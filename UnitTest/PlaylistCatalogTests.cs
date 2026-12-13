@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics;
 
 using AmiIptvParser;
 
@@ -221,6 +222,23 @@ public sealed class PlaylistCatalogTests
     }
 
     [Fact]
+    public void Should_NotMergeSameSeriesAcrossGroups_When_QueryingSeries()
+    {
+        PlaylistCatalog catalog = Catalog(
+            Episode("Show S01E01", "Series ES"),
+            Episode("Show S01E02", "Series ES"),
+            Episode("Show S01E01", "Series EN"));
+
+        SeriesPage page = catalog.QuerySeries(new SeriesQuery());
+
+        page.TotalCount.Should().Be(2);
+        page.Items.Single(series => series.Groups.Contains("Series ES"))
+            .EpisodeCount.Should().Be(2);
+        catalog.QuerySeries(new SeriesQuery { Group = "Series EN" })
+            .Items.Single().EpisodeCount.Should().Be(1);
+    }
+
+    [Fact]
     public void Should_FilterSeriesByGroupAndSearch_When_QueryingSeries()
     {
         PlaylistCatalog catalog = Catalog(
@@ -305,6 +323,31 @@ public sealed class PlaylistCatalogTests
 
         catalog.Query(new PlaylistQuery { Take = int.MaxValue }).Items.Should().HaveCount(1);
         catalog.QuerySeries(new SeriesQuery { Take = int.MaxValue }).Items.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public void Should_DropCachedGroupKeys_When_TtlExpiresWithoutGroupedQueries()
+    {
+        var catalog = new PlaylistCatalog(
+            new M3uPlaylist(
+                [Live("La 1 HD", "Spain")],
+                ImmutableDictionary<string, string>.Empty),
+            null,
+            null,
+            TimeSpan.FromMilliseconds(100));
+
+        catalog.Query(new PlaylistQuery());
+        catalog.IsGroupKeysCached.Should().BeTrue();
+
+        var deadline = Stopwatch.StartNew();
+        while (catalog.IsGroupKeysCached && deadline.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            Thread.Yield();
+        }
+
+        catalog.IsGroupKeysCached.Should().BeFalse();
+        catalog.Query(new PlaylistQuery()).TotalCount.Should().Be(1);
+        catalog.IsGroupKeysCached.Should().BeTrue();
     }
 
     internal static PlaylistCatalog Catalog(params PlaylistEntry[] entries) =>

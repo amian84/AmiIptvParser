@@ -32,7 +32,7 @@ AmiIptvParser.PlaylistItem.VariantLabels.get -> System.Collections.Generic.IRead
 AmiIptvParser.PlaylistItem.Variants.get -> System.Collections.Immutable.ImmutableArray<AmiIptvParser.PlaylistEntry!>
 AmiIptvParser.PlaylistLoader
 AmiIptvParser.PlaylistLoader.LoadAsync(System.Uri! url, AmiIptvParser.PlaylistCatalogOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AmiIptvParser.PlaylistCatalog!>!
-AmiIptvParser.PlaylistLoader.PlaylistLoader(System.Net.Http.HttpClient! httpClient, AmiIptvParser.PlaylistClientOptions? clientOptions = null, Microsoft.Extensions.Logging.ILogger<AmiIptvParser.PlaylistClient!>? logger = null, System.TimeProvider? timeProvider = null) -> void
+AmiIptvParser.PlaylistLoader.PlaylistLoader(System.Net.Http.HttpClient! httpClient, AmiIptvParser.PlaylistClientOptions? clientOptions = null, Microsoft.Extensions.Logging.ILogger<AmiIptvParser.PlaylistLoader!>? logger = null, System.TimeProvider? timeProvider = null) -> void
 AmiIptvParser.PlaylistPage
 AmiIptvParser.PlaylistPage.HasMore.get -> bool
 AmiIptvParser.PlaylistPage.Items.get -> System.Collections.Immutable.ImmutableArray<AmiIptvParser.PlaylistItem!>

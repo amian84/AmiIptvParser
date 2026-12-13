@@ -6,11 +6,14 @@ using System.Text.RegularExpressions;
 namespace AmiIptvParser;
 
 /// <summary>
-/// Grouping of episodes by series: a single item per base title
-/// ("Sausage Party: Foodtopia (2024) S01E03" and "... S01E04" are the
-/// same series), with its seasons (from the Sxx in the title) and its
-/// episodes in order. M3U data only, no external metadata. Pure,
-/// testable functions.
+/// Grouping of episodes by series: a single item per base title and
+/// group ("Sausage Party: Foodtopia (2024) S01E03" and "... S01E04"
+/// are the same series), with its seasons (from the Sxx in the title)
+/// and its episodes in order. The group is part of the key, as in
+/// <see cref="ChannelGrouping"/>: the same series repeated in two
+/// groups (for example a Spanish and an English one) stays as two
+/// items, so episodes of one group never mix into the other. M3U
+/// data only, no external metadata. Pure, testable functions.
 /// </summary>
 public static partial class SeriesGrouping
 {
@@ -153,7 +156,7 @@ public static partial class SeriesGrouping
         var displayTitles = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (PlaylistEntry episode in episodes.Where(entry => entry.Kind is ContentKind.Episode))
         {
-            string key = GroupKey(episode.Title);
+            string key = GroupKey(episode);
             if (!groups.TryGetValue(key, out List<PlaylistEntry>? group))
             {
                 group = [];
@@ -254,19 +257,23 @@ public static partial class SeriesGrouping
         return [.. numbered.Select(item => item.Entry)];
     }
 
-    // Grouping key: the normalized base title (no accents, no case,
-    // letters and digits only). When the base title ends up empty, the
+    // Grouping key: the normalized group plus the normalized base
+    // title (no accents, no case, letters and digits only), in the
+    // form "group:base-title". When the base title ends up empty, the
     // title as-is is used so empty titles do not all group together.
-    private static string GroupKey(string? title)
+    private static string GroupKey(PlaylistEntry episode)
     {
-        string key = NormalizeKey(BaseTitle(title));
-        if (!string.IsNullOrWhiteSpace(key))
+        string key = NormalizeKey(BaseTitle(episode.Title));
+        if (string.IsNullOrWhiteSpace(key))
         {
-            return key;
+            key = NormalizeKey(episode.Title);
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                key = "sin-titulo";
+            }
         }
 
-        key = NormalizeKey(title);
-        return string.IsNullOrWhiteSpace(key) ? "sin-titulo" : key;
+        return ChannelGrouping.NormalizeGroup(episode.Group) + ":" + key;
     }
 
     private static string NormalizeKey(string? value)

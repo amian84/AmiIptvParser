@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/amian84/AmiIptvParser/actions/workflows/ci.yml/badge.svg)](https://github.com/amian84/AmiIptvParser/actions/workflows/ci.yml)
 
-Parse IPTV playlists in M3U and M3U8 format and query them as a processed catalog: repeated channels grouped into items with variants, separators and adult groups filtered, episodes grouped into series, and windowed queries for large playlists. The library targets `net10.0`; it exports the processed playlist as JSON for the application's local copy, but where that file lives and when it is refreshed belong to the application. The only NuGet dependency is `Microsoft.Extensions.Logging.Abstractions`. The logger argument on `PlaylistClient` is optional.
+Parse IPTV playlists in M3U and M3U8 format and query them as a processed catalog: repeated channels grouped into items with variants, separators and adult groups filtered, episodes grouped into series, and windowed queries for large playlists. The library targets `net10.0`; it exports the processed playlist as JSON for the application's local copy, but where that file lives and when it is refreshed belong to the application. The only NuGet dependency is `Microsoft.Extensions.Logging.Abstractions`. The logger arguments on `PlaylistClient` and `PlaylistLoader` are optional.
 
 - Read a playlist from a string, a `TextReader`, a `Stream`, or a file, and get an immutable `M3uPlaylist`.
 - Each `PlaylistEntry` exposes its number, title, URL, `tvg-id`, `tvg-name`, `tvg-logo`, group, duration, content kind, and every attribute of its `#EXTINF` line.
@@ -362,7 +362,7 @@ foreach (SeriesItem show in series.Items)
 }
 ```
 
-The display configuration lives in the application settings and reaches the catalog as `PlaylistCatalogOptions`: `GroupRepeatedChannels` (default true), `HideSeparators` (default true), and `HideAdultContent` (default false). Filtering runs before grouping, so a search or an application predicate (`PlaylistQuery.Filter`, for example "is a favourite") that matches any variant surfaces the item, represented by its first matching variant. `PlaylistQuery.SortOrder` keeps playlist order by default and can sort by title, ignoring case and accents.
+The display configuration lives in the application settings and reaches the catalog as `PlaylistCatalogOptions`: `GroupRepeatedChannels` (default true), `HideSeparators` (default true), and `HideAdultContent` (default false). `HideAdultContent` looks at the group name only: entries in an adult group (for example `XXX` or `Adultos`) are hidden, but an entry whose title looks adult inside a non-adult group stays visible. Series are grouped within their group, as channels are: the same series in two groups stays as two items. Filtering runs before grouping, so a search or an application predicate (`PlaylistQuery.Filter`, for example "is a favourite") that matches any variant surfaces the item, represented by its first matching variant. `PlaylistQuery.SortOrder` keeps playlist order by default and can sort by title, ignoring case and accents.
 
 The grouping rules are also public on their own: `ChannelGrouping.GroupKey` and `ChannelGrouping.VariantLabels`, `ChannelSeparators.IsSeparator`, `AdultContentFilter.IsAdultGroup`, and `SeriesGrouping.BaseTitle`, `SeasonNumber`, and `EpisodeNumber`.
 

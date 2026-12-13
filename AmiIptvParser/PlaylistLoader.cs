@@ -30,7 +30,7 @@ public sealed class PlaylistLoader
     public PlaylistLoader(
         HttpClient httpClient,
         PlaylistClientOptions? clientOptions = null,
-        ILogger<PlaylistClient>? logger = null,
+        ILogger<PlaylistLoader>? logger = null,
         TimeProvider? timeProvider = null)
     {
         _client = new PlaylistClient(httpClient, clientOptions, logger);

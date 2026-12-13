@@ -140,7 +140,7 @@ public static class ChannelGrouping
     // not merge. Only case, accent, spacing, and punctuation
     // differences are equalized ("ESPAÑA" = "Espana"). No group means
     // an empty string: entries without a group group among themselves.
-    private static string NormalizeGroup(string? group) =>
+    internal static string NormalizeGroup(string? group) =>
         string.Join("-", Tokens(group));
 
     // Base name: accents are removed and the text is split into tokens

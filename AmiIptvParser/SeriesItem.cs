@@ -20,7 +20,7 @@ public sealed class SeriesItem
         EpisodeCount = seasons.Sum(season => season.Episodes.Length);
     }
 
-    /// <summary>Grouping key of the series: its normalized base title.</summary>
+    /// <summary>Grouping key of the series: its normalized group and base title, in the form <c>group:base-title</c>.</summary>
     public string Key { get; }
 
     /// <summary>Base title to display (see <see cref="SeriesGrouping.BaseTitle"/>).</summary>
@@ -29,7 +29,7 @@ public sealed class SeriesItem
     /// <summary>Artwork of the first episode that carries a logo, when any does.</summary>
     public string? LogoUrl { get; }
 
-    /// <summary>Distinct groups its episodes belong to, in first-seen order.</summary>
+    /// <summary>Groups its episodes belong to: the single group of the series, or empty when its episodes carry no group.</summary>
     public ImmutableArray<string> Groups { get; }
 
     /// <summary>Seasons in ascending order, the seasonless bucket last.</summary>

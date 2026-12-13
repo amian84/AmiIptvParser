@@ -6,6 +6,10 @@ using AmiIptvParser;
 
 using AwesomeAssertions;
 
+using Microsoft.Extensions.Logging;
+
+using NSubstitute;
+
 using Xunit;
 
 namespace UnitTest;
@@ -43,6 +47,27 @@ public sealed class PlaylistLoaderTests
         reloaded.Playlist.Should().Be(downloaded.Playlist);
         reloaded.Query(new PlaylistQuery { Group = "Spain" }).TotalCount.Should().Be(1);
         reloaded.Query(new PlaylistQuery { Kind = ContentKind.Movie }).TotalCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Should_LogOnlyTheHost_When_LoadingFromUrlWithCredentials()
+    {
+        var logger = Substitute.For<ILogger<PlaylistLoader>>();
+        logger.IsEnabled(LogLevel.Debug).Returns(true);
+        using var provider = TestClients.CreateProvider(new StubHandler(PlaylistBody));
+        var loader = new PlaylistLoader(TestClients.CreateHttpClient(provider), logger: logger);
+
+        await loader.LoadAsync(
+            new Uri("http://user:secret@example.test/list.m3u"),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        string[] messages = [.. logger.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(ILogger.Log))
+            .Select(call => call.GetArguments()[2]?.ToString() ?? string.Empty)];
+        messages.Should().Contain(message =>
+            message.Contains("example.test", StringComparison.Ordinal));
+        messages.Should().OnlyContain(message =>
+            !message.Contains("secret", StringComparison.Ordinal));
     }
 
     [Fact]

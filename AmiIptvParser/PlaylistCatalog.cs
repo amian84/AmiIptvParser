@@ -16,13 +16,25 @@ namespace AmiIptvParser;
 /// </summary>
 public sealed class PlaylistCatalog
 {
+    // Grouping keys are kept in a memory cache with a sliding
+    // five-minute TTL: repeated grouped queries (scrolling, searching)
+    // reuse them instead of recomputing one key per entry, and after
+    // five minutes without a grouped query they are dropped so a
+    // catalog that lives for the whole session does not hold one
+    // string per entry forever.
+    private static readonly TimeSpan DefaultGroupKeysCacheTtl = TimeSpan.FromMinutes(5);
+
     private readonly ImmutableArray<PlaylistEntry> _entries;
     private readonly int[][] _byKind;
     private readonly bool[] _displayable;
     private readonly ImmutableArray<string>[] _groupsByKind;
     private readonly ImmutableArray<string> _allGroups;
-    private readonly Lazy<string[]> _groupKeys;
+    private readonly TimeSpan _groupKeysCacheTtl;
+    private readonly Lock _groupKeysLock = new();
     private readonly Lazy<SeriesIndex> _series;
+    private string[]? _groupKeys;
+    private Timer? _groupKeysTimer;
+    private long _groupKeysDeadline;
 
     /// <summary>Creates a catalog over a parsed playlist.</summary>
     /// <param name="playlist">Parsed playlist. Kept as-is; entries are not copied.</param>
@@ -36,8 +48,18 @@ public sealed class PlaylistCatalog
         M3uPlaylist playlist,
         PlaylistCatalogOptions? options = null,
         DateTimeOffset? loadedAt = null)
+        : this(playlist, options, loadedAt, DefaultGroupKeysCacheTtl)
+    {
+    }
+
+    internal PlaylistCatalog(
+        M3uPlaylist playlist,
+        PlaylistCatalogOptions? options,
+        DateTimeOffset? loadedAt,
+        TimeSpan groupKeysCacheTtl)
     {
         ArgumentNullException.ThrowIfNull(playlist);
+        _groupKeysCacheTtl = groupKeysCacheTtl;
         Playlist = playlist;
         Options = options ?? PlaylistCatalogOptions.Default;
         LoadedAt = loadedAt;
@@ -74,7 +96,6 @@ public sealed class PlaylistCatalog
         }
 
         _allGroups = DistinctGroups(Enumerable.Range(0, _entries.Length));
-        _groupKeys = new Lazy<string[]>(BuildGroupKeys);
         _series = new Lazy<SeriesIndex>(BuildSeriesIndex);
     }
 
@@ -305,7 +326,7 @@ public sealed class PlaylistCatalog
 
     private PlaylistPage GroupedPage(List<int> matching, PlaylistQuery query)
     {
-        string[] keys = _groupKeys.Value;
+        string[] keys = GetGroupKeys();
 
         // First pass: one slot per item, in first-seen order, holding
         // the representative index. Variant lists are only built for
@@ -368,6 +389,79 @@ public sealed class PlaylistCatalog
         return byTitle != 0 ? byTitle : left.CompareTo(right);
     }
 
+    internal bool IsGroupKeysCached
+    {
+        get
+        {
+            lock (_groupKeysLock)
+            {
+                return _groupKeys is not null;
+            }
+        }
+    }
+
+    private string[] GetGroupKeys()
+    {
+        lock (_groupKeysLock)
+        {
+            _groupKeys ??= BuildGroupKeys();
+            _groupKeysDeadline = Environment.TickCount64 + (long)_groupKeysCacheTtl.TotalMilliseconds;
+            if (_groupKeysTimer is null)
+            {
+                // The timer holds the catalog weakly: an abandoned
+                // catalog (the application refreshed and dropped it)
+                // is not kept alive by its own cache timer.
+                var state = new GroupKeysTimerState(this);
+                state.Timer = new Timer(
+                    ExpireGroupKeys,
+                    state,
+                    _groupKeysCacheTtl,
+                    Timeout.InfiniteTimeSpan);
+                _groupKeysTimer = state.Timer;
+            }
+            else
+            {
+                _groupKeysTimer.Change(_groupKeysCacheTtl, Timeout.InfiniteTimeSpan);
+            }
+
+            return _groupKeys;
+        }
+    }
+
+    private static void ExpireGroupKeys(object? state)
+    {
+        var timerState = (GroupKeysTimerState)state!;
+        if (timerState.Catalog.TryGetTarget(out PlaylistCatalog? catalog))
+        {
+            catalog.ExpireGroupKeys();
+        }
+        else
+        {
+            timerState.Timer?.Dispose();
+        }
+    }
+
+    private void ExpireGroupKeys()
+    {
+        lock (_groupKeysLock)
+        {
+            long remaining = _groupKeysDeadline - Environment.TickCount64;
+            if (remaining > 0)
+            {
+                // A grouped query renewed the TTL after this firing
+                // was already queued: wait for the new deadline.
+                _groupKeysTimer?.Change(
+                    TimeSpan.FromMilliseconds(remaining),
+                    Timeout.InfiniteTimeSpan);
+                return;
+            }
+
+            _groupKeys = null;
+            _groupKeysTimer?.Dispose();
+            _groupKeysTimer = null;
+        }
+    }
+
     private string[] BuildGroupKeys()
     {
         var keys = new string[_entries.Length];
@@ -422,4 +516,11 @@ public sealed class PlaylistCatalog
     }
 
     private sealed record SeriesIndex(List<SeriesItem> Items, ImmutableArray<string> Groups);
+
+    private sealed class GroupKeysTimerState(PlaylistCatalog catalog)
+    {
+        public WeakReference<PlaylistCatalog> Catalog { get; } = new(catalog);
+
+        public Timer? Timer { get; set; }
+    }
 }

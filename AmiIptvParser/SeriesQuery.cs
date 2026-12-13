@@ -9,7 +9,7 @@ public sealed class SeriesQuery
 {
     /// <summary>
     /// Group name to restrict to, compared ordinally. A series is kept
-    /// when any of its episodes belongs to the group. Null or blank
+    /// when the series belongs to the group. Null or blank
     /// means every group.
     /// </summary>
     public string? Group { get; init; }
